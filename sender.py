@@ -5,6 +5,7 @@ import socket
 from common.rtp import create_rtp_header
 from common.rtcp import get_ntp_timestamp, create_rtcp_header
 import time
+
 CLOCK_RATE = 90000
 timestamp = 0
 sequence_number =0
@@ -17,6 +18,8 @@ socket_rtcp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 receiver_ip = "127.0.0.1"
 cap=cv.VideoCapture("videos/limoni.mp4")
 FPS = cap.get(cv.CAP_PROP_FPS)
+if FPS <= 0:
+    raise ValueError("Invalid video FPS")
 timestamp_increment = int(CLOCK_RATE / FPS)
 frame_duration = 1 / FPS
 
@@ -33,12 +36,12 @@ def send_frame(frame):
         return
 
     jpeg_data = encoded_image.tobytes()
-    print("jpeg data length:", len(jpeg_data))
+   
 
     for i in range(0, len(jpeg_data), 1400):
         chunk = jpeg_data[i:i+1400]
         marker = 1 if i + 1400 >= len(jpeg_data) else 0
-        print("chunk length:", len(chunk))
+        
         rtp_header = create_rtp_header(sequence_number, timestamp, ssrc, marker)
         sequence_number = (sequence_number + 1) % 65536
 
@@ -51,7 +54,9 @@ def send_frame(frame):
 def send_rtcp_report():
     global ssrc, timestamp, packet_sent, bytes_sent
     ntp_timestamp = get_ntp_timestamp()
+    print("NTP timestamp:", ntp_timestamp)
     rtcp_header = create_rtcp_header(ssrc, ntp_timestamp, timestamp, packet_sent, bytes_sent)
+    print("RTCP size:", len(rtcp_header))
     socket_rtcp.sendto(rtcp_header, (receiver_ip, port_RTCP))
 
 last_report_time = time.time()  
@@ -67,6 +72,7 @@ while True:
     escape_time = time.perf_counter() - start_time 
     time_to_wait = max(0, frame_duration - escape_time)
     time.sleep(time_to_wait)
+
 
 cap.release()
 socket_rtp.close()
