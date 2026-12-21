@@ -3,7 +3,7 @@ import cv2 as cv
 import numpy as np
 import socket
 from common.rtp import create_rtp_header
-from common.rtcp import get_ntp_timestamp, create_rtcp_header
+from common.rtcp import NTP_EPOCH_OFFSET,get_ntp_timestamp, create_rtcp_header
 import time
 
 CLOCK_RATE = 90000
